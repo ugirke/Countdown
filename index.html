@@ -31,52 +31,19 @@
       color: #d9534f;
       margin: 20px 0;
     }
-    .vacation-manager {
-      margin-top: 25px;
-      padding: 15px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      background-color: #fafafa;
-      text-align: left;
-    }
-    .vacation-manager label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: bold;
-      font-size: 0.9em;
-    }
-    .vacation-manager input {
-      width: 100%;
-      padding: 8px;
-      box-sizing: border-box;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-    .vacation-manager small {
-      color: #666;
-      display: block;
-      margin-top: 6px;
-      font-size: 0.8em;
-    }
   </style>
 </head>
 <body>
 
   <div class="calendar-card">
-    <h2>Netto-Arbeitstage bis zur Rente</h2>
-    <div id="net-days-display" class="days-display">0</div>
+    <h2>Arbeitstage bis zur Rente</h2>
+    <div id="days-display" class="days-display">0</div>
     <p>Ziel-Datum: 01. Mai 2029</p>
-
-    <div class="vacation-manager">
-      <h3>Urlaubsplanung</h3>
-      <label for="vacation-days">Resturlaub / Genommene Urlaubstage (Anzahl):</label>
-      <input type="number" id="vacation-days" min="0" value="0" onchange="saveVacationData()">
-      <small>Diese Daten werden ausschließlich lokal in deinem Browser (localStorage) gesichert.</small>
-    </div>
+    <p><small>(Ohne Wochenenden und NRW-Feiertage)</small></p>
   </div>
 
 <script>
-  // Feste Liste der NRW-Feiertage (YYYY-MM-DD) bis Mai 2029
+  // Liste der NRW-Feiertage (YYYY-MM-DD) bis Mai 2029
   const nrwHolidays = [
     "2026-10-03", "2026-11-01", "2026-12-25", "2026-12-26",
     "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01", "2027-12-25", "2027-12-26",
@@ -85,48 +52,25 @@
   ];
 
   document.addEventListener("DOMContentLoaded", () => {
-    loadVacationData();
     updateCountdown();
   });
-
-  function saveVacationData() {
-    const vacationDays = document.getElementById("vacation-days").value;
-    localStorage.setItem("my_private_vacation_days", vacationDays);
-    updateCountdown();
-  }
-
-  function loadVacationData() {
-    const savedVacation = localStorage.getItem("my_private_vacation_days");
-    if (savedVacation !== null) {
-      document.getElementById("vacation-days").value = savedVacation;
-    }
-  }
-
-  function getVacationDays() {
-    return parseInt(localStorage.getItem("my_private_vacation_days") || "0", 10);
-  }
 
   function updateCountdown() {
     const targetDate = new Date("2029-05-01T00:00:00");
     const now = new Date();
     
-    let grossWorkDays = calculateNetWorkDaysWithoutVacation(now, targetDate);
-    
-    const privateVacation = getVacationDays();
-    let netWorkDays = grossWorkDays - privateVacation;
-    if (netWorkDays < 0) netWorkDays = 0;
-
-    document.getElementById("net-days-display").innerText = netWorkDays;
+    let workDays = calculateWorkDays(now, targetDate);
+    document.getElementById("days-display").innerText = workDays;
   }
 
-  function calculateNetWorkDaysWithoutVacation(startDate, endDate) {
+  function calculateWorkDays(startDate, endDate) {
     let count = 0;
+    // Sauberes Ansetzen auf den Tagesanfang (00:00:00 Uhr) ohne Uhrzeit-Verschiebung
     let cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
 
     while (cur < endDate) {
       const dayOfWeek = cur.getDay();
       
-      // ISO-Datum zusammenbauen für Feiertagsabgleich (YYYY-MM-DD)
       const year = cur.getFullYear();
       const month = String(cur.getMonth() + 1).padStart(2, '0');
       const day = String(cur.getDate()).padStart(2, '0');
@@ -135,7 +79,6 @@
       const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
       const isHoliday = nrwHolidays.includes(dateString);
 
-      // Nur zählen, wenn kein Wochenende UND kein NRW-Feiertag
       if (!isWeekend && !isHoliday) {
         count++;
       }
