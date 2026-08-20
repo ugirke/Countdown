@@ -67,7 +67,6 @@
     <div id="net-days-display" class="days-display">0</div>
     <p>Ziel-Datum: 01. Mai 2029</p>
 
-    <!-- HTML-Bereich für die lokale Eingabe -->
     <div class="vacation-manager">
       <h3>Urlaubsplanung</h3>
       <label for="vacation-days">Resturlaub / Genommene Urlaubstage (Anzahl):</label>
@@ -77,7 +76,14 @@
   </div>
 
 <script>
-  // Beim Laden der Seite die lokal gespeicherten Urlaubsdaten abrufen
+  // Feste Liste der NRW-Feiertage (YYYY-MM-DD) bis Mai 2029
+  const nrwHolidays = [
+    "2026-10-03", "2026-11-01", "2026-12-25", "2026-12-26",
+    "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01", "2027-12-25", "2027-12-26",
+    "2028-01-01", "2028-04-14", "2028-04-17", "2028-05-01", "2028-05-25", "2028-06-05", "2028-06-15", "2028-10-03", "2028-11-01", "2028-12-25", "2028-12-26",
+    "2029-01-01", "2029-03-30", "2029-04-02"
+  ];
+
   document.addEventListener("DOMContentLoaded", () => {
     loadVacationData();
     updateCountdown();
@@ -85,7 +91,6 @@
 
   function saveVacationData() {
     const vacationDays = document.getElementById("vacation-days").value;
-    // Speichert den Wert lokal im Browser des Nutzers
     localStorage.setItem("my_private_vacation_days", vacationDays);
     updateCountdown();
   }
@@ -98,7 +103,6 @@
   }
 
   function getVacationDays() {
-    // Liest die privaten Tage für die Netto-Berechnung aus
     return parseInt(localStorage.getItem("my_private_vacation_days") || "0", 10);
   }
 
@@ -106,24 +110,33 @@
     const targetDate = new Date("2029-05-01T00:00:00");
     const now = new Date();
     
-    // Grundberechnung der Brutto-Arbeitstage (ohne Wochenenden)
-    let grossWorkDays = calculateGrossWorkDays(now, targetDate);
+    let grossWorkDays = calculateNetWorkDaysWithoutVacation(now, targetDate);
     
-    // Abzug der privaten Urlaubstage
     const privateVacation = getVacationDays();
     let netWorkDays = grossWorkDays - privateVacation;
     if (netWorkDays < 0) netWorkDays = 0;
 
-    // Anzeige im Abreißkalender aktualisieren
     document.getElementById("net-days-display").innerText = netWorkDays;
   }
 
-  function calculateGrossWorkDays(startDate, endDate) {
+  function calculateNetWorkDaysWithoutVacation(startDate, endDate) {
     let count = 0;
-    let cur = new Date(startDate.getTime());
+    let cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+
     while (cur < endDate) {
       const dayOfWeek = cur.getDay();
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Kein Samstag/Sonntag
+      
+      // ISO-Datum zusammenbauen für Feiertagsabgleich (YYYY-MM-DD)
+      const year = cur.getFullYear();
+      const month = String(cur.getMonth() + 1).padStart(2, '0');
+      const day = String(cur.getDate()).padStart(2, '0');
+      const dateString = `${year}-${month}-${day}`;
+
+      const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+      const isHoliday = nrwHolidays.includes(dateString);
+
+      // Nur zählen, wenn kein Wochenende UND kein NRW-Feiertag
+      if (!isWeekend && !isHoliday) {
         count++;
       }
       cur.setDate(cur.getDate() + 1);
